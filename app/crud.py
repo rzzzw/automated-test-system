@@ -7,7 +7,7 @@ def save_test_results(db: Session, results: list):
         db.add(db_result)
     db.commit()
 
-def get_test_results(db: Session, device_id: str = None):
-    if device_id:
-        return db.query(models.TestResult).filter(models.TestResult.device_id == device_id).all()
+def get_test_results(db: Session, tester_id: str = None):
+    if tester_id:
+        return db.query(models.TestResult).filter(models.TestResult.tester_id == tester_id).all()
     return db.query(models.TestResult).all()
