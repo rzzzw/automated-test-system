@@ -1,46 +1,39 @@
 import random
-from datetime import datetime
 
-def voltage_test():
-    return random.choice(["Pass", "Fail"])
+# def run_tests_for_product(product_serial_number: str, enabled_tests: list) -> dict:
+#     results = {}
+#     for test in enabled_tests:
+#         value = round(random.uniform(0, 5), 2)
+#         if test == "voltage_test":
+#             status = "PASS" if 3.0 <= value <= 3.6 else "FAIL"
+#         elif test == "current_test":
+#             status = "PASS" if 0.4 <= value <= 0.6 else "FAIL"
+#         elif test == "resistance_test":
+#             status = "PASS" if 9 <= value <= 11 else "FAIL"
+#         else:
+#             status = "PASS" if value >= 2.5 else "FAIL"
+#
+#         results[test] = {
+#             "value": value,
+#             "status": status
+#         }
+#     return results
 
-def current_test():
-    return random.choice(["Pass", "Fail"])
+def run_single_product_test(test_flow: list) -> dict:
+    """
+    Simulates running test items on a single product.
+    Returns:
+        - test_results: Dict of {test_item: "PASS"/"FAIL"}
+        - overall_status: "PASS" if all items pass, otherwise "FAIL"
+    """
+    test_results = {}
+    for item in test_flow:
+        # Simulate pass/fail with 90% pass rate
+        result = "PASS" if random.random() < 0.9 else "FAIL"
+        test_results[item] = result
 
-def temperature_test():
-    return random.choice(["Pass", "Fail"])
-
-def functional_test():
-    return random.choice(["Pass", "Fail"])
-
-def visual_inspection():
-    return random.choice(["Pass", "Fail"])
-
-TEST_FUNCTIONS = {
-    "Voltage Test": voltage_test,
-    "Current Test": current_test,
-    "Temperature Test": temperature_test,
-    "Functional Test": functional_test,
-    "Visual Inspection": visual_inspection
-}
-
-def run_tests_for_batch(batch_number, tester_id, enabled_tests, num_products=None):
-    # If num_products is not specified, randomly choose between 5 and 10
-    if num_products is None:
-        num_products = random.randint(5, 10)
-
-    results = []
-    for i in range(num_products):
-        product_serial_number = f"{batch_number}-P{i+1:03d}"
-        for test_name in enabled_tests:
-            test_func = TEST_FUNCTIONS.get(test_name)
-            if test_func:
-                results.append({
-                    "batch_number": batch_number,
-                    "product_serial_number": product_serial_number,
-                    "tester_id": tester_id,
-                    "test_name": test_name,
-                    "result": test_func(),
-                    "timestamp": datetime.now().isoformat()
-                })
-    return results
+    overall_status = "PASS" if all(r == "PASS" for r in test_results.values()) else "FAIL"
+    return {
+        "test_results": test_results,
+        "overall_status": overall_status
+    }

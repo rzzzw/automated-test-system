@@ -3,6 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import axios from "axios";
 
 const TEST_ITEMS = [
@@ -14,9 +15,13 @@ const TEST_ITEMS = [
 ];
 
 export default function TestFlowConfigurator() {
-  const [selectedTests, setSelectedTests] = useState([]);
+  const [selectedTests, setSelectedTests] = useState<string[]>([]);
+  const [batchNumber, setBatchNumber] = useState("");
+  const [testerId, setTesterId] = useState("");
+  const [numProducts, setNumProducts] = useState(1);
+  const [results, setResults] = useState<any[]>([]);
 
-  const toggleTestItem = (item) => {
+  const toggleTestItem = (item: string) => {
     setSelectedTests((prev) =>
       prev.includes(item)
         ? prev.filter((i) => i !== item)
@@ -25,19 +30,30 @@ export default function TestFlowConfigurator() {
   };
 
   const handleSubmit = async () => {
+    if (!batchNumber || !testerId || selectedTests.length === 0) {
+      alert("Please fill all fields and select at least one test.");
+      return;
+    }
+
     const payload = {
-      batch_number: "BATCH001",
-      tester_id: "T-001",
-      cell_id: "C-02",
-      test_program: "Standard A",
+      batch_number: batchNumber,
+      tester_id: testerId,
+      num_products: numProducts,
       enabled_tests: selectedTests
     };
 
     try {
-      const response = await axios.post("http://localhost:8000/test-config", payload);
-      alert("Configuration sent successfully!");
+      // Step 1 – configure test flow
+      await axios.post("http://localhost:8000/configure-test-flow", payload);
+
+      // Step 2 – run tests
+      const runResponse = await axios.get(
+        `http://localhost:8000/run-tests/${batchNumber}`
+      );
+
+      setResults(runResponse.data);
     } catch (error) {
-      alert("Failed to send configuration.");
+      alert("Failed to configure or run tests.");
       console.error(error);
     }
   };
@@ -47,6 +63,23 @@ export default function TestFlowConfigurator() {
       <h1 className="text-2xl font-bold">Configure Test Flow</h1>
       <Card>
         <CardContent className="p-4 space-y-4">
+          <Input
+            placeholder="Batch Number"
+            value={batchNumber}
+            onChange={(e) => setBatchNumber(e.target.value)}
+          />
+          <Input
+            placeholder="Tester ID"
+            value={testerId}
+            onChange={(e) => setTesterId(e.target.value)}
+          />
+          <Input
+            type="number"
+            placeholder="Number of Products"
+            value={numProducts}
+            onChange={(e) => setNumProducts(Number(e.target.value))}
+          />
+
           {TEST_ITEMS.map((item) => (
             <div key={item} className="flex items-center space-x-3">
               <Checkbox
@@ -57,11 +90,21 @@ export default function TestFlowConfigurator() {
               <Label htmlFor={item}>{item}</Label>
             </div>
           ))}
+
           <Button onClick={handleSubmit} className="mt-4 w-full">
             Start Test
           </Button>
         </CardContent>
       </Card>
+
+      {results.length > 0 && (
+        <div className="mt-6">
+          <h2 className="text-lg font-semibold">Test Results</h2>
+          <pre className="bg-gray-100 p-4 rounded">
+            {JSON.stringify(results, null, 2)}
+          </pre>
+        </div>
+      )}
     </div>
   );
 }
