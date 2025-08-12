@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -58,18 +58,6 @@ export default function TestFlowConfigurator() {
       console.error(error);
     }
   };
-
-  useEffect(() => {
-    const fetchResults = async () => {
-      const res = await fetch(`/get_batch_results/${batchNumber}`);
-      const data = await res.json();
-      setResults(data);
-    };
-
-    fetchResults(); // Initial load
-    const interval = setInterval(fetchResults, 2000); // Poll every 2 sec
-    return () => clearInterval(interval); // Cleanup
-  }, [batchNumber]);
 
 
   return (
@@ -142,14 +130,14 @@ export default function TestFlowConfigurator() {
           </tbody>
         </table>
 
-        {results.length > 0 && (
-            <div className="mt-6">
-              <h2 className="text-lg font-semibold">Test Results</h2>
-              <pre className="bg-gray-100 p-4 rounded">
-            {JSON.stringify(results, null, 2)}
-          </pre>
-            </div>
-        )}
+        {/*{results.length > 0 && (*/}
+        {/*    <div className="mt-6">*/}
+        {/*      <h2 className="text-lg font-semibold">Test Results</h2>*/}
+        {/*      <pre className="bg-gray-100 p-4 rounded">*/}
+        {/*    {JSON.stringify(results, null, 2)}*/}
+        {/*  </pre>*/}
+        {/*    </div>*/}
+        {/*)}*/}
       </div>
   );
 }
