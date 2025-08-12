@@ -3,6 +3,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from pydantic import BaseModel
+from typing import Dict, List
+from collections import defaultdict
 
 # from app.testsim import run_tests_for_batch  #, run_tests
 # from app.testsim import run_tests_for_product
@@ -49,10 +51,11 @@ batch_config_map = {}
 class TestConfig(BaseModel):
     batch_number: str
     tester_id: str
-    # cell_id: str  # Can be included as metadata
-    test_program: str
-    enabled_tests: List[str]
     num_products: int # NEW: number of products to test in this batch
+    # cell_id: str  # Can be included as metadata
+    # test_program: str
+    enabled_tests: List[str]
+
 
 class RunBatchRequest(BaseModel):
     batch_number: str
@@ -134,7 +137,12 @@ def run_tests_batch(request: RunBatchRequest, db: Session = Depends(database.get
 
         # results = run_tests_for_product(product_serial_number, enabled_tests)
         results = run_single_product_test(enabled_tests)
-        overall_status = "PASS" if all(r["status"] == "PASS" for r in results.values()) else "FAIL"
+        print("[DEBUG] run_single_product_test output:", results)
+
+        # for k, v in results.items():
+        #     print(f"[DEBUG] key: {k}, value: {v}")
+        # print("[DEBUG] flow_result:", results['test_results'], "[DEBUG] overall_result:", results['overall_status'])
+        # overall_status = "PASS" if all(r["status"] == "PASS" for r in results.values()) else "FAIL"
 
         crud.save_test_results(
             db=db,
@@ -142,15 +150,17 @@ def run_tests_batch(request: RunBatchRequest, db: Session = Depends(database.get
             product_serial_number=product_serial_number,
             tester_id=tester_id,
             cell_id=cell_id,
-            results=results,
-            overall_status=overall_status
+            results=results['test_results'],
+            overall_status=results['overall_status']
         )
 
         batch_results.append({
+            "batch_number": batch_number,
             "product_serial_number": product_serial_number,
+            "tester_id": tester_id,
             "cell_id": cell_id,
-            "overall_status": overall_status,
-            "results": results
+            "overall_status": results['overall_status'],
+            "results": results['test_results']
         })
 
     return batch_results
@@ -162,5 +172,18 @@ def get_results(
 ):
     return crud.get_test_results(db, tester_id)
 
+# Simulating in-memory store for demo
+batch_results: Dict[str, List[dict]] = {}
+
+@app.get("/get_batch_results/{batch_id}")
+def get_batch_results(batch_id: str):
+    return batch_results.get(batch_id, [])
+
+@app.post("/update_product_result/{batch_id}")
+def update_product_result(batch_id: str, product_data: dict):
+    if batch_id not in batch_results:
+        batch_results[batch_id] = []
+    batch_results[batch_id].append(product_data)
+    return {"status": "updated"}
 
 
